@@ -1,0 +1,8 @@
+/work/
+/.venv/
+__pycache__/
+*.pyc
+mpl/
+mplconfig/
+mpl_cache/
+*.log
