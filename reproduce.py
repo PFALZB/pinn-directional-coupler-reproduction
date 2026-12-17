@@ -20,6 +20,7 @@ TRAINER = (CODE / "two_level_reference_matched/zero_endpoint_detuning/other_curv
            / "analytic_fig4_reproduction_20261211/run_analytic_device_error.py")
 FIGURES = ROOT / "figures"
 DESIGNS = {
+    "joint": "Joint",
     "spacing": "CurvatureSpacing", "contrast": "CurvatureContrast",
     "wavelength": "CurvatureWavelength", "length": "CurvatureLength",
     "birobust": "BirobustZero", "birobust-area-matched": "BirobustAreaMatched",
@@ -84,6 +85,8 @@ class Workflow:
             index, design = job
             command = [sys.executable, "-B", str(TRAINER), design, "--cpu",
                        str(cores[index % workers] or 0), "--output-root", str(self.training)]
+            if design == "joint":
+                command[2:4] = [str(CODE / "joint/train_joint.py")]
             if self.smoke:
                 command += ["--smoke", "--steps", "1"]
             log = self.training / f"{design}.log"
@@ -117,16 +120,7 @@ class Workflow:
         if self.smoke:
             selected = {"dx_nm": 25.0, "steps": 200, "x_stride": 4, "z_stride": 2}
         else:
-            def max_slope(spec):
-                with np.load(spec["path"]) as data:
-                    return max(float(np.max(abs(data[key]))) for key in ("gap_prime", "half_width_prime"))
-            pilot = max(specs, key=max_slope)
-            coarse = fig3.simulate(pilot, fig3.MAIN_GRID, capture_map=True)
-            fine = fig3.simulate(pilot, fig3.FINE_GRID, capture_map=False)
-            need_fine = abs(fine["eta"] - coarse["eta"]) * 100 > fig3.CONVERGENCE_LIMIT_PP
-            selected = fig3.FINE_GRID if need_fine else fig3.MAIN_GRID
-            if not need_fine:
-                existing[pilot["name"]] = coarse
+            selected = fig3.MAIN_GRID
         results = [
             existing.get(spec["name"]) or fig3.simulate(spec, selected, capture_map=True)
             for spec in specs
@@ -159,7 +153,7 @@ class Workflow:
                     return g["gap"], g["half_width"]
 
                 return evaluate
-            name = DESIGNS[axis] if role == "target" else (
+            name = DESIGNS["joint"] if role == "joint" else DESIGNS[axis] if role == "target" else (
                 DESIGNS["birobust-area-matched" if axis == "wavelength" else "birobust"]
             )
             with np.load(files[name]) as data:
@@ -167,16 +161,12 @@ class Workflow:
                                 for k in ("gap", "half_width"))
             return lambda xi: tuple(spline(xi) for spline in splines)
 
-        def parameter(axis, x):
-            if axis in ("wavelength", "length"):
-                return round(kernel.NOMINAL[axis] * (1 + x/100), 12)
-            return round(x, 12)
-
-        if self.smoke:
-            offsets = {axis: [min(xs), 0.0, max(xs)] for axis, xs in offsets.items()}
-        pair = {axis: {parameter(axis, x): round(x, 10) for x in xs}
-                for axis, xs in offsets.items()}
-        grids = {axis: tuple(sorted(xs)) for axis, xs in pair.items()}
+        grids = {}
+        for axis, roles in offsets.items():
+            for role, samples in roles.items():
+                if self.smoke:
+                    samples = [samples[0], min(samples, key=lambda pair: abs(pair[1])), samples[-1]]
+                grids[axis, role] = samples
 
         def one(job):
             axis, role, *_ = job
@@ -190,25 +180,16 @@ class Workflow:
                 for job, result in pool.map(one, jobs):
                     rows[job] = result
 
-            collect((axis, role, point, primary) for axis, grid in grids.items()
-                    for role in kernel.DESIGNS for point in grid)
-            if not self.smoke:
-                collect(kernel.fine_jobs(grids, rows))
-                for _ in range(3):
-                    needs_fine = kernel.validate_boundary_neighbors(grids, rows)
-                    if not needs_fine:
-                        break
-                    collect(needs_fine)
+            collect((axis, role, point, primary) for (axis, role), grid in grids.items()
+                    for point, _ in grid)
 
         with (self.bpm / "figure4_curves.csv").open("w", encoding="utf-8", newline="") as file:
             writer = csv.writer(file)
             writer.writerow(("axis", "design", "display_offset", "efficiency", "dx_nm"))
-            for axis, grid in grids.items():
-                for role in kernel.DESIGNS:
-                    for point in grid:
-                        best = rows.get((axis, role, point, kernel.FINE_DX_NM),
-                                        rows[(axis, role, point, primary)])
-                        writer.writerow((axis, role, pair[axis][point], best["target"], best["dx_nm"]))
+            for (axis, role), grid in grids.items():
+                for point, offset in grid:
+                    result = rows[axis, role, point, primary]
+                    writer.writerow((axis, role, offset, result["target"], result["dx_nm"]))
         print(f"BPM sweeps complete: {len(rows)} propagation runs.", flush=True)
 
     def simulate(self):

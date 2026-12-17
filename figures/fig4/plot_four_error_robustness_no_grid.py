@@ -50,6 +50,7 @@ PANELS = [
 ]
 
 SERIES = {
+    "joint": {"color": "#009E73", "linestyle": "-"},
     "reference": {"color": "#858585", "linestyle": "--"},
     "birobust": {"color": "#C49A00", "linestyle": "-"},
     "target": {"color": "#0072B2", "linestyle": "-"},
@@ -71,8 +72,6 @@ def load_plot_rows(panel: dict) -> dict[str, list[tuple[float, float]]]:
         offsets = [round(x, 10) for x, _ in samples]
         if len(samples) < 3 or len(set(offsets)) != len(offsets) or 0.0 not in offsets:
             raise ValueError(f"Invalid scan grid for {panel['axis']}/{role}")
-    if len({tuple(x for x, _ in rows) for rows in groups.values()}) != 1:
-        raise ValueError(f"Mismatched comparison grids for {panel['axis']}")
     return groups
 
 
@@ -150,7 +149,7 @@ def main() -> None:
     for letter, ax, panel, position in zip("abcd", flat_axes, PANELS, panel_positions):
         ax.set_position(position)
         groups = load_plot_rows(panel)
-        for series_name in ("reference", "birobust", "target"):
+        for series_name in ("reference", "birobust", "target", "joint"):
             style = SERIES[series_name]
             values = groups[series_name]
             if len(values) < 3:
@@ -163,7 +162,7 @@ def main() -> None:
                 color=style["color"],
                 linestyle=style["linestyle"],
                 linewidth=1.875 if series_name == "target" else 1.575,
-                zorder=3 if series_name == "target" else 2,
+                zorder=4 if series_name == "joint" else 3 if series_name == "target" else 2,
             )
 
         ax.axhline(99, color="#777777", linestyle=(0, (4, 2)), linewidth=0.8, zorder=1)
@@ -180,7 +179,7 @@ def main() -> None:
         ax.tick_params(axis="y", pad=6)
         add_panel_tag(ax, letter)
 
-    fig.supylabel(r"$\eta$ (%)", x=0.06, fontsize=12)
+    fig.supylabel(r"$\eta$ (%)", x=0.008, y=0.48, fontsize=12)
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     ylabel_box = fig._supylabel.get_window_extent(renderer)

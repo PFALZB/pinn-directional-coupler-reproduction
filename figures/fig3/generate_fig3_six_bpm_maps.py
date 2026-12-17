@@ -66,9 +66,9 @@ GEOMETRIES = (
     },
     {
         "panel": "f",
-        "name": "BirobustAreaMatched",
-        "title": "Area-matched birobust PINN",
-        "path": DATA_ROOT / "BirobustAreaMatched.npz",
+        "name": "Joint",
+        "title": "Jointly optimized PINN",
+        "path": DATA_ROOT / "Joint.npz",
     },
 )
 
@@ -277,14 +277,14 @@ def plot_results(
 
     # Keep the six Fig. 2 geometries, but order the propagation panels so that
     # (a)-(d) follow the four device-error panels in Fig. 4; (e)-(f) compare
-    # the two birobust designs with different coupling areas.
+    # the birobust and joint designs.
     display_order = (
         ("a", "CurvatureSpacing", "a"),
         ("b", "CurvatureContrast", "b"),
         ("c", "CurvatureWavelength", "d"),
         ("d", "CurvatureLength", "e"),
         ("e", "BirobustZero", "c"),
-        ("f", "BirobustAreaMatched", "f"),
+        ("f", "Joint", "f"),
     )
     result_by_name = {result["name"]: result for result in results}
     for _, name, data_panel in display_order:

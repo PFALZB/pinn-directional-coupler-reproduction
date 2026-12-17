@@ -2,7 +2,7 @@
 
 Runnable companion code for invariant based design of directional couplers
 using analytically differentiated device error sensitivities. The workflow
-trains the six designs, maps them to waveguide geometries, propagates the
+trains seven designs (six displayed in Figs. 2 and 3), maps them to waveguide geometries, propagates the
 fields with the scalar beam propagation method (BPM), and produces Figures
 2–4 using the manuscript layouts.
 
@@ -29,15 +29,16 @@ For the production settings:
 
 Both modes can run from a separate directory using --work-dir. Keep the
 same --work-dir for all stages, and choose a fresh directory when switching
-between short and production runs. The production BPM stage evaluates the 80
-error points per curve in config/figure4_grid.json and refines samples near
-the efficiency threshold. It can take substantial CPU time.
+between short and production runs. The production BPM stage evaluates 1,290 samples across 16 curves. Each curve has 80 samples except the
+wavelength reference (90). Grid entries are [solver parameter, display offset].
+Figs. 3 and 4 use an 80 um window, 2.5 nm transverse pitch and 0.25 um
+longitudinal step (8,000 steps at nominal length). It can take substantial CPU time.
 
 Outputs under work/production/ (or work/smoke/):
 
 | Path | Contents |
 | --- | --- |
-| training/ | Six locally generated geometry files, projected controls, checkpoints, and logs |
+| training/ | Seven locally generated geometry files, projected controls, checkpoints, and logs |
 | bpm/ | Six nominal field intensity maps and the error sweeps for the four panels |
 | figures/ | Figure 2 geometry profiles, Figure 3 propagation maps, and Figure 4 robustness curves |
 
@@ -57,9 +58,26 @@ and 2.88e8 for wavelength. The two birobust comparators use 20,000 and 50,000
 steps at the two reference areas. Small finite difference checks in the
 training code validate analytic derivatives independently.
 
-The repository contains execution code and input configuration. The short run
-checks that the optimization, geometry export, BPM, and plotting steps run
-together. Publication efficiency and plateau values require the full runs.
-The robustness code regenerates the comparator sweeps with the shared scalar
-solver, so values from a fresh run can differ slightly from the archived
-curves in the paper, particularly at grid refinement points.
+Panels (a) through (d) of Figs. 2 and 3 show the individual designs,
+(e) the higher-area birobust design and (f) the joint design. Fig. 4
+uses the lower-area birobust design for wavelength only. The green curve
+uses a single joint geometry for all four perturbations. Its training runs
+50,000 steps at area 2.166 pi with squared curvature weights 3.6e8,
+3.6e8, 7.2e7 and 7.2e8 for separation (100 nm), contrast (1%),
+wavelength (10 nm) and length (1%). Fresh training may vary across machines.
+The smoke run tests execution only.
+
+## Appendix C
+
+    python appendix_c.py
+
+This independent check uses config/appendix_profiles.npz, containing
+20 nominal geometries at 3,200 midpoint nodes. Each array holds separation,
+half-width difference (um), then their derivatives in normalized distance.
+It recomputes projected Hamiltonian derivatives and integrates the first-order
+response with two Gauss nodes per slice. The script prints Table II and the
+two median phase ratios, checks the interference signs and saves 40 rows
+to work/appendix_c.csv. The coupling, detuning, C1, C2, C3 and Q columns
+include the paper's factor of 1e5. The phase ratio is unscaled.
+Blue-Contrast and Blue-Wavelength denote individual designs, Bi-high
+and Bi-low the two birobust designs, and Green the joint design.

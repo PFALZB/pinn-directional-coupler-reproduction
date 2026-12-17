@@ -52,22 +52,22 @@ DESIGNS = [
         "color": "#0072B2",
     },
     {
-        "name": "BirobustAreaMatched",
-        "title": "Area-matched birobust PINN",
-        "path": DATA / "BirobustAreaMatched.npz",
+        "name": "Joint",
+        "title": "Jointly optimized PINN",
+        "path": DATA / "Joint.npz",
         "color": "#C49A00",
     },
 ]
 
 # Panel order aligned with Fig. 3: spacing, index contrast, wavelength, length,
-# birobust, then area-matched birobust.
+# birobust, then joint.
 DESIGN_ORDER = [
     "CurvatureSpacing",
     "CurvatureContrast",
     "CurvatureWavelength",
     "CurvatureLength",
     "BirobustZero",
-    "BirobustAreaMatched",
+    "Joint",
 ]
 DESIGNS = sorted(DESIGNS, key=lambda spec: DESIGN_ORDER.index(spec["name"]))
 
